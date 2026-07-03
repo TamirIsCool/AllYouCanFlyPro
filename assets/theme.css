@@ -161,3 +161,12 @@ body :focus-visible {
 [data-theme="dark"] ::-webkit-scrollbar-track {
   background: var(--bg);
 }
+
+/* Inline SVG header artwork uses hardcoded navy fills — lift them for dark. */
+[data-theme="dark"] svg text[fill="#20006D"] {
+  fill: #c7d2fe;
+}
+[data-theme="dark"] svg circle[fill="#20006D"],
+[data-theme="dark"] svg path[fill="#20006D"] {
+  fill: #6d5bd0;
+}
