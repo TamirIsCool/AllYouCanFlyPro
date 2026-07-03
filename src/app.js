@@ -1,6 +1,7 @@
 import { routesData } from './data/routes.js';
 import Dexie from '../src/libs/dexie.mjs';
 import { renderGlobeResults, initGlobeToggle } from './globeView.js';
+import { formatCacheAge, summarizeCache } from './cacheStats.js';
 import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames } from './data/airports.js';
 // ----------------------- Global Settings -----------------------
   // Throttle and caching parameters (loaded from localStorage if available)
@@ -297,7 +298,10 @@ import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames
   function updateProgress(current, total, message) {
     resultsContainer.classList.remove("hidden");
       progressContainer.style.display = "block";
-      progressText.textContent = `${message} (${current} of ${total})`;
+      const cacheNote = (cacheHitsThisSearch + liveFetchesThisSearch) > 0
+        ? ` · ⚡ ${cacheHitsThisSearch} from cache, ${liveFetchesThisSearch} fetched`
+        : "";
+      progressText.textContent = `${message} (${current} of ${total})${cacheNote}`;
       const percentage = total > 0 ? (current / total) * 100 : 0;
       progressBar.style.width = percentage + "%";
   }
@@ -977,6 +981,8 @@ import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames
       fareBasisCode: rawFlight.fareBasisCode,
       actionText: rawFlight.actionText,
       isFree: rawFlight.isFree,
+      fromCache: rawFlight.fromCache === true,
+      cachedAt: rawFlight.cachedAt || null,
       departureOffsetText: rawFlight.departureOffsetText,
       arrivalOffsetText: rawFlight.arrivalOffsetText,
       departureOffset: normDepOffset,
@@ -1056,6 +1062,7 @@ import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames
   }
 
   async function setCachedResults(key, results) {
+    liveFetchesThisSearch++;
     const cacheData = { key, results, timestamp: Date.now() };
     try {
       await db.cache.put(cacheData);
@@ -1068,7 +1075,8 @@ import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames
     try {
       const entry = await db.cache.get(key);
       if (entry && Array.isArray(entry.results) && Date.now() - entry.timestamp < CACHE_LIFETIME) {
-        return entry.results;
+        cacheHitsThisSearch++;
+        return entry.results.map(f => ({ ...f, fromCache: true, cachedAt: entry.timestamp }));
       }
     } catch (e) {
       console.error("Error retrieving cached results from IndexedDB:", e);
@@ -2866,6 +2874,8 @@ async function refreshMultipassTab() {
     return validDirectFlights;
   }
   
+  let cacheHitsThisSearch = 0;
+  let liveFetchesThisSearch = 0;
   let searchActive = false;
   async function handleSearch() {
     debugLogger("Search initiated.");
@@ -2893,6 +2903,8 @@ async function refreshMultipassTab() {
     // Clear previous results and mark search as active.
     globalResults = [];
     globalDefaultResults = [];
+    cacheHitsThisSearch = 0;
+    liveFetchesThisSearch = 0;
     totalResultsEl.textContent = "Total results: 0";
     searchActive = true;
     searchCancelled = false;
@@ -3607,7 +3619,14 @@ async function refreshMultipassTab() {
   function renderRouteBlock(unifiedFlight, label = "", extraInfo = "") {
     const isReturn = label && label.toLowerCase().includes("inbound flight");
     const isOutbound = label && label.toLowerCase().includes("outbound flight");
-    const isDirectFlight = !unifiedFlight.segments || unifiedFlight.segments.length === 1; 
+    const isDirectFlight = !unifiedFlight.segments || unifiedFlight.segments.length === 1;
+    const cacheSegs = unifiedFlight.segments && unifiedFlight.segments.length
+      ? unifiedFlight.segments
+      : [unifiedFlight];
+    const allFromCache = cacheSegs.every(s => s.fromCache);
+    const cacheBadgeHtml = allFromCache
+      ? `<div class="inline-block text-[10px] font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full mb-1">⚡ from cache · ${formatCacheAge(Date.now() - Math.min(...cacheSegs.map(s => s.cachedAt || Date.now())))}</div>`
+      : "";
     const header = isOutbound && isDirectFlight || isDirectFlight ? "" :  `
       <div class="flex flex-col">
         <div class="flex justify-between items-center mb-0.5 space-x-2">
@@ -3712,6 +3731,7 @@ async function refreshMultipassTab() {
     const containerClasses = isReturn ? "border rounded-lg p-2.5 mb-2 bg-gray-300" : "border rounded-lg p-2.5 mb-2";
     return `
       <div class="${containerClasses}">
+        ${cacheBadgeHtml}
         ${labelExtraHtml}
         ${header}
         ${bodyHtml}
