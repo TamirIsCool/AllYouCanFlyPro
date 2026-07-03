@@ -11,6 +11,9 @@
     #globe-panel header p { color: #fff; font-size: 14px; font-weight: 600; margin: 0; }
     #globe-toggle { background: none; border: none; color: rgba(255,255,255,.8); font-size: 12px; font-weight: 600; cursor: pointer; }
     #globe-toggle:hover { color: #fff; }
+    #globe-focus-chip { background: rgba(255,255,255,.12); border: none; color: #fff; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+    #globe-focus-chip:hover { background: rgba(255,255,255,.22); }
+    #globe-focus-chip.hidden { display: none; }
     .globe-bg {
       background:
         radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.7) 50%, transparent 51%),
@@ -34,6 +37,7 @@
   <div id="globe-panel" class="hidden globe-bg">
     <header>
       <p>🌍 Route Globe</p>
+      <button id="globe-focus-chip" class="hidden"></button>
       <button id="globe-toggle">Hide ▴</button>
     </header>
     <div id="globe-body">
@@ -45,15 +49,27 @@
     import { renderGlobeResults, initGlobeToggle } from "../src/globeView.js";
     import { routesData } from "../src/data/routes.js";
 
-    // Fake unified results: two direct flights + one 1-stop connection.
-    // Codes must exist in routesData; adjust here if the dataset drops one.
+    // Cluttered result set: many destinations from TLV — click a dot to
+    // isolate its routes, click it again / empty space / the chip to restore.
     const fakeResults = [
       { departureStation: "TLV", arrivalStation: "VIE" },
       { departureStation: "TLV", arrivalStation: "FCO" },
+      { departureStation: "TLV", arrivalStation: "BUD" },
+      { departureStation: "TLV", arrivalStation: "ATH" },
+      { departureStation: "TLV", arrivalStation: "LCA" },
+      { departureStation: "TLV", arrivalStation: "OTP" },
+      { departureStation: "TLV", arrivalStation: "SOF" },
+      { departureStation: "TLV", arrivalStation: "WAW" },
       {
         segments: [
           { departureStation: "TLV", arrivalStation: "BUD" },
           { departureStation: "BUD", arrivalStation: "LTN" },
+        ],
+      },
+      {
+        segments: [
+          { departureStation: "TLV", arrivalStation: "VIE" },
+          { departureStation: "VIE", arrivalStation: "CRL" },
         ],
       },
     ];

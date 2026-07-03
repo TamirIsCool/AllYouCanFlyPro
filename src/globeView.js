@@ -1,7 +1,7 @@
 // 3D globe rendering for search results.
 // Uses the vendored globe.gl UMD bundle (window.Globe) and the pure data
 // adapter in globeData.js. app.js only calls the three exported functions.
-import { buildAirportIndex, buildGlobeData } from "./globeData.js";
+import { buildAirportIndex, buildGlobeData, fitCameraToPoints, filterGlobeData } from "./globeData.js";
 
 const COLLAPSE_KEY = "aycfGlobeCollapsed";
 
@@ -12,11 +12,14 @@ let pendingResults = null; // results waiting for the user to expand a collapsed
 let worldFeatures = null;
 let resizeObserver = null;
 let initPromise = null; // single-flight guard for concurrent initGlobe() callers
+let fullData = null;    // last full {points, arcs, rings} pushed to the globe
+let focusedCode = null; // airport code currently isolated, or null
 
 const panelEl = () => document.getElementById("globe-panel");
 const bodyEl = () => document.getElementById("globe-body");
 const toggleEl = () => document.getElementById("globe-toggle");
 const containerEl = () => document.getElementById("globe-container");
+const focusChipEl = () => document.getElementById("globe-focus-chip");
 
 const isCollapsed = () => localStorage.getItem(COLLAPSE_KEY) === "1";
 
@@ -40,6 +43,35 @@ function sizeToContainer() {
   }
 }
 
+function setGlobeData(data) {
+  globe.pointsData(data.points).arcsData(data.arcs).ringsData(data.rings);
+}
+
+function updateFocusChip() {
+  const chip = focusChipEl();
+  if (!chip) return;
+  if (focusedCode) {
+    chip.textContent = `Focused: ${focusedCode} ✕`;
+    chip.classList.remove("hidden");
+  } else {
+    chip.classList.add("hidden");
+  }
+}
+
+function focusAirport(code) {
+  if (!globe || !fullData) return;
+  focusedCode = code;
+  setGlobeData(filterGlobeData(fullData, code));
+  updateFocusChip();
+}
+
+function clearFocus() {
+  if (!globe || !fullData || focusedCode === null) return;
+  focusedCode = null;
+  setGlobeData(fullData);
+  updateFocusChip();
+}
+
 async function doInitGlobe(target) {
   container = target || containerEl();
   if (!container) return;
@@ -55,7 +87,6 @@ async function doInitGlobe(target) {
     .hexPolygonMargin(0.7)
     .hexPolygonColor(() => "rgba(255,255,255,0.25)")
     .pointAltitude(0.015)
-    .pointRadius(0.35)
     .pointColor((d) => d.color)
     .pointLabel(
       (d) =>
@@ -81,8 +112,26 @@ async function doInitGlobe(target) {
 
   globe.globeMaterial().color.set("#0b1a3a");
   const controls = globe.controls();
-  controls.autoRotate = true;
-  controls.autoRotateSpeed = 0.45;
+  controls.autoRotate = false;
+
+  globe
+    .pointRadius((d) => (d.code === focusedCode ? 0.6 : 0.35))
+    .onPointClick((d) => {
+      try {
+        if (!d) return;
+        if (focusedCode === d.code) clearFocus();
+        else focusAirport(d.code);
+      } catch (error) {
+        console.warn("AYCF globe:", error);
+      }
+    })
+    .onGlobeClick(() => {
+      try {
+        clearFocus();
+      } catch (error) {
+        console.warn("AYCF globe:", error);
+      }
+    });
 
   sizeToContainer();
   resizeObserver = new ResizeObserver(sizeToContainer);
@@ -118,12 +167,13 @@ async function renderData(results) {
   try {
     await initGlobe(containerEl());
     if (!globe) return;
-    const { points, arcs, rings } = buildGlobeData(results, airportIndex);
-    globe.pointsData(points).arcsData(arcs).ringsData(rings);
+    fullData = buildGlobeData(results, airportIndex);
+    focusedCode = null; // a new search always starts unfocused
+    updateFocusChip();
+    setGlobeData(fullData);
     sizeToContainer();
-    if (rings.length > 0) {
-      globe.pointOfView({ lat: rings[0].lat, lng: rings[0].lng, altitude: 1.9 }, 1200);
-    }
+    const pov = fitCameraToPoints(fullData.points);
+    globe.pointOfView(pov, 1200);
   } catch (error) {
     console.warn("AYCF globe:", error);
   }
@@ -184,6 +234,16 @@ export function initGlobeToggle() {
         console.warn("AYCF globe:", error);
       }
     });
+    const chip = focusChipEl();
+    if (chip) {
+      chip.addEventListener("click", () => {
+        try {
+          clearFocus();
+        } catch (error) {
+          console.warn("AYCF globe:", error);
+        }
+      });
+    }
     applyCollapsedState();
   } catch (error) {
     console.warn("AYCF globe:", error);
@@ -204,6 +264,8 @@ export function destroyGlobe() {
     if (c) c.innerHTML = "";
     container = null;
     pendingResults = null;
+    fullData = null;
+    focusedCode = null;
   } catch (error) {
     console.warn("AYCF globe:", error);
   }
