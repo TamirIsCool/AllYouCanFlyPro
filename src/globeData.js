@@ -71,6 +71,8 @@ export function buildGlobeData(results, airportIndex) {
       startLng: a.lng,
       endLat: b.lat,
       endLng: b.lng,
+      fromCode,
+      toCode,
       color,
       label,
     });
@@ -79,7 +81,7 @@ export function buildGlobeData(results, airportIndex) {
   const addRing = (code) => {
     const c = coord(code);
     if (!c || rings.has(code)) return;
-    rings.set(code, { lat: c.lat, lng: c.lng });
+    rings.set(code, { lat: c.lat, lng: c.lng, code });
   };
 
   for (const result of results || []) {
@@ -109,4 +111,40 @@ export function buildGlobeData(results, airportIndex) {
     arcs: [...arcs.values()],
     rings: [...rings.values()],
   };
+}
+
+// Camera position that frames all rendered points: bounding-box midpoint,
+// altitude scaled to the larger angular spread and clamped to [1.2, 2.5].
+// Anti-meridian wraparound is not handled — the Wizz network (Europe /
+// Middle East / Central Asia) never spans it.
+export function fitCameraToPoints(points) {
+  if (!Array.isArray(points) || points.length === 0) {
+    return { lat: 30, lng: 20, altitude: 2 };
+  }
+  const lats = points.map((p) => p.lat);
+  const lngs = points.map((p) => p.lng);
+  const minLat = Math.min(...lats);
+  const maxLat = Math.max(...lats);
+  const minLng = Math.min(...lngs);
+  const maxLng = Math.max(...lngs);
+  const spread = Math.max(maxLat - minLat, maxLng - minLng);
+  const altitude = Math.min(2.5, Math.max(1.2, spread / 40 + 0.9));
+  return { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2, altitude };
+}
+
+// Focus mode: keep only arcs touching `code`, the dots those arcs connect
+// (plus the focused dot itself), and rings for kept codes.
+export function filterGlobeData(data, code) {
+  const arcs = (data.arcs || []).filter(
+    (a) => a.fromCode === code || a.toCode === code
+  );
+  const kept = new Set();
+  for (const a of arcs) {
+    kept.add(a.fromCode);
+    kept.add(a.toCode);
+  }
+  if (arcs.length > 0) kept.add(code);
+  const points = (data.points || []).filter((p) => kept.has(p.code));
+  const rings = (data.rings || []).filter((r) => kept.has(r.code));
+  return { points, arcs, rings };
 }
