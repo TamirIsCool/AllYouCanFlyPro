@@ -162,6 +162,23 @@ body :focus-visible {
   background: var(--bg);
 }
 
+/* Dark overrides for hover/calendar/result-card classes discovered in final review */
+[data-theme="dark"] .hover\:bg-gray-100:hover {
+  background-color: #26375c;
+}
+[data-theme="dark"] .bg-blue-300 {
+  background-color: #1d4ed8;
+}
+[data-theme="dark"] .bg-pink-50 {
+  background-color: #3b1a33;
+}
+[data-theme="dark"] .text-black {
+  color: var(--text);
+}
+[data-theme="dark"] .hover\:text-gray-700:hover {
+  color: var(--text);
+}
+
 /* Inline SVG header artwork uses hardcoded navy fills — lift them for dark. */
 [data-theme="dark"] svg text[fill="#20006D"] {
   fill: #c7d2fe;

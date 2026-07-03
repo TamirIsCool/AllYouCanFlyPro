@@ -143,7 +143,10 @@ export function filterGlobeData(data, code) {
     kept.add(a.fromCode);
     kept.add(a.toCode);
   }
-  if (arcs.length > 0) kept.add(code);
+  // Relies on a buildGlobeData invariant: every point is an endpoint of at
+  // least one arc (or an origin, which always has arcs), so the focused
+  // point survives via arc endpoints. Hand-built data violating this drops
+  // the focused point.
   const points = (data.points || []).filter((p) => kept.has(p.code));
   const rings = (data.rings || []).filter((r) => kept.has(r.code));
   return { points, arcs, rings };

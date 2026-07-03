@@ -195,6 +195,8 @@ export async function renderGlobeResults(results, routes) {
     panel.classList.add("globe-panel-enter");
 
     if (isCollapsed()) {
+      focusedCode = null;
+      updateFocusChip();
       pendingResults = results;
       applyCollapsedState();
       return;

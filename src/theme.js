@@ -42,8 +42,8 @@ function applyTheme(theme) {
 export function toggleTheme() {
   try {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    localStorage.setItem(THEME_KEY, next);
     applyTheme(next);
+    localStorage.setItem(THEME_KEY, next);
   } catch (error) {
     console.warn("AYCF theme:", error);
   }
