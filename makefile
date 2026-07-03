@@ -1,5 +1,5 @@
 ZIP_NAME=extension.zip
-IGNORE_FILES=.git/\* node_modules/\* Makefile makefile tests/\* docs/\* package.json package-lock.json
+IGNORE_FILES=.git/\* node_modules/\* Makefile makefile tests/\* docs/\* package.json package-lock.json .superpowers/\*
 
 all:
 

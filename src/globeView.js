@@ -133,7 +133,9 @@ export async function renderGlobeResults(results, routes) {
   try {
     const panel = panelEl();
     if (!panel || !window.Globe || !window.WebGLRenderingContext) return;
-    if (!airportIndex && routes) airportIndex = buildAirportIndex(routes);
+    if ((!airportIndex || airportIndex.size === 0) && routes && routes.length > 0) {
+      airportIndex = buildAirportIndex(routes);
+    }
     if (!airportIndex) return;
 
     panel.classList.remove("hidden");
@@ -148,6 +150,7 @@ export async function renderGlobeResults(results, routes) {
       return;
     }
     await renderData(results);
+    if (!globe) panel.classList.add("hidden");
   } catch (error) {
     // A broken globe must never break results rendering for the caller.
     console.warn("AYCF globe:", error);
