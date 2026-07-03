@@ -148,6 +148,7 @@ import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames
     await importRoutes();    // Wait for routes data to be imported and stored in IndexedDB (fills window.ROUTES)
     await initAirports();    // Then load airports and initialize autocomplete (which uses window.ROUTES)
     initGlobeToggle();
+    updateCacheStats();
   }
   initApp();
   // ---------------- Helper: Airport Flag ----------------
@@ -1036,7 +1037,21 @@ import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames
     return `${origin}-${destination}-${date}`;
   }
 
-  async function handleClearCache() {  
+  async function updateCacheStats() {
+    const el = document.getElementById("cache-stats");
+    if (!el) return;
+    try {
+      const entries = await db.cache.toArray();
+      const stats = summarizeCache(entries);
+      el.textContent = stats.count === 0
+        ? "Cache is empty"
+        : `⚡ ${stats.count} cached route-days · ~${Math.round(stats.approxBytes / 1024)} KB · oldest ${formatCacheAge(Date.now() - stats.oldestTimestamp)}`;
+    } catch (e) {
+      el.textContent = "";
+    }
+  }
+
+  async function handleClearCache() {
     try {
       // Clear all cached results in Dexie
       await db.cache.clear();
@@ -1046,6 +1061,7 @@ import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames
     }
     localStorage.removeItem("wizz_page_data");
     showNotification("✅ Cache successfully cleared!");
+    updateCacheStats();
   }  
 
   async function cleanupCache() {
@@ -3354,6 +3370,7 @@ async function refreshMultipassTab() {
           debugLogger("Globe render failed:", e)
         );
       }
+      updateCacheStats();
       debugLogger("Search process finished.");
     }
   }
