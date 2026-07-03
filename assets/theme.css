@@ -1,0 +1,163 @@
+/* ==========================================================================
+   AYCF theme layer.
+   1) Modernization applied to BOTH themes (radius, shadows, transitions).
+   2) Dark skin under [data-theme="dark"], overriding the Tailwind utility
+      classes the app actually uses. Specificity: [data-theme] .class (0-2-0)
+      beats runtime-generated .class (0-1-0); both-theme rules use body-
+      prefixed selectors (0-1-1) for the same reason.
+   ========================================================================== */
+
+/* ---------- 1. Modern polish (both themes) ---------- */
+
+body button,
+body a,
+body input,
+body select,
+body textarea {
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.12s ease;
+}
+
+body button:active {
+  transform: scale(0.98);
+}
+
+body .rounded-md {
+  border-radius: 10px;
+}
+
+body .rounded-lg {
+  border-radius: 14px;
+}
+
+body .shadow-md {
+  box-shadow:
+    0 1px 2px rgba(2, 8, 30, 0.08),
+    0 4px 16px rgba(2, 8, 30, 0.1);
+}
+
+body .shadow-xl {
+  box-shadow:
+    0 2px 6px rgba(2, 8, 30, 0.14),
+    0 16px 48px rgba(2, 8, 30, 0.22);
+}
+
+body :focus-visible {
+  outline: 2px solid #c90076;
+  outline-offset: 2px;
+}
+
+/* ---------- 2. Dark palette ---------- */
+
+[data-theme="dark"] {
+  --bg: #070d1d;
+  --surface: #101a30;
+  --raised: #16233f;
+  --text: #e5e9f2;
+  --muted: #94a3b8;
+  --border: #233250;
+  --accent: #ff2d87;
+  color-scheme: dark;
+}
+
+[data-theme="dark"] body,
+[data-theme="dark"] .bg-gray-50 {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+/* Surfaces */
+[data-theme="dark"] .bg-gray-100,
+[data-theme="dark"] .bg-\[\#F5F5F5\] {
+  background-color: var(--surface);
+}
+[data-theme="dark"] .bg-white {
+  background-color: var(--raised);
+}
+[data-theme="dark"] .bg-gray-200 {
+  background-color: var(--raised);
+}
+[data-theme="dark"] .bg-gray-300 {
+  background-color: #1d2c4d;
+}
+[data-theme="dark"] .bg-gray-400 {
+  background-color: #2a3b5f;
+}
+[data-theme="dark"] .bg-gray-600 {
+  background-color: #33415e;
+}
+[data-theme="dark"] .bg-gray-800 {
+  background-color: #1e293b;
+}
+[data-theme="dark"] .hover\:bg-gray-300:hover {
+  background-color: #26375c;
+}
+
+/* Text */
+[data-theme="dark"] .text-gray-500,
+[data-theme="dark"] .text-gray-600 {
+  color: var(--muted);
+}
+[data-theme="dark"] .text-gray-700,
+[data-theme="dark"] .text-gray-800 {
+  color: var(--text);
+}
+[data-theme="dark"] .text-\[\#20006D\] {
+  color: #c7d2fe;
+}
+[data-theme="dark"] .text-\[\#C90076\] {
+  color: var(--accent);
+}
+[data-theme="dark"] .placeholder-gray-400::placeholder {
+  color: #64748b;
+}
+
+/* Borders */
+[data-theme="dark"] .border,
+[data-theme="dark"] .border-b,
+[data-theme="dark"] .border-gray-300,
+[data-theme="dark"] .border-gray-400 {
+  border-color: var(--border);
+}
+[data-theme="dark"] .border-\[\#20006D\] {
+  border-color: #4f46a8;
+}
+
+/* Inputs & selects sit on surfaces */
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: var(--raised);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Cache badge */
+[data-theme="dark"] .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+[data-theme="dark"] .text-emerald-700 {
+  color: #34d399;
+}
+
+/* Focus ring accent */
+[data-theme="dark"] body :focus-visible {
+  outline-color: var(--accent);
+}
+
+/* Scrollbars */
+[data-theme="dark"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #2a3b5f;
+  border-radius: 8px;
+}
+[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: var(--bg);
+}

@@ -2,6 +2,7 @@ import { routesData } from './data/routes.js';
 import Dexie from '../src/libs/dexie.mjs';
 import { renderGlobeResults, initGlobeToggle } from './globeView.js';
 import { formatCacheAge, summarizeCache } from './cacheStats.js';
+import { initTheme } from './theme.js';
 import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames } from './data/airports.js';
 // ----------------------- Global Settings -----------------------
   // Throttle and caching parameters (loaded from localStorage if available)
@@ -145,6 +146,7 @@ import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames
   }
   
   async function initApp() {
+    initTheme();
     await importRoutes();    // Wait for routes data to be imported and stored in IndexedDB (fills window.ROUTES)
     await initAirports();    // Then load airports and initialize autocomplete (which uses window.ROUTES)
     initGlobeToggle();
