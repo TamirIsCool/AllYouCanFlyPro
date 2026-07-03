@@ -11,6 +11,25 @@
   <script src="./src/libs/globe.gl.min.js"></script>
   <script type="module" src="src/app.js"></script>
   <style>
+    /* Globe panel: deep-space background with a CSS starfield */
+    .globe-bg {
+      background:
+        radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.7) 50%, transparent 51%),
+        radial-gradient(1px 1px at 70% 15%, rgba(255,255,255,.5) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 85% 60%, rgba(255,255,255,.6) 50%, transparent 51%),
+        radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,.4) 50%, transparent 51%),
+        radial-gradient(1px 1px at 10% 65%, rgba(255,255,255,.5) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 55% 45%, rgba(255,255,255,.45) 50%, transparent 51%),
+        radial-gradient(1px 1px at 92% 25%, rgba(255,255,255,.55) 50%, transparent 51%),
+        radial-gradient(ellipse at center, #0a1738 0%, #040d21 70%);
+    }
+    @keyframes globe-panel-in {
+      from { opacity: 0; transform: translateY(12px) scale(.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .globe-panel-enter { animation: globe-panel-in .6s ease-out; }
+  </style>
+  <style>
 
       #changelog-modal {
         animation: fadeIn 0.3s ease-out;
@@ -574,7 +593,19 @@
           </div>
         </div>
         <div class="w-full lg:w-1/2 lg:pl-5">
-          <div id="results-container" class="relative bg-gray-100 rounded-lg shadow-md py-2 px-2 hidden">  
+          <div id="globe-panel" class="hidden relative rounded-lg shadow-md mb-4 overflow-hidden globe-bg">
+            <div class="flex justify-between items-center px-3 py-2">
+              <p class="text-sm font-semibold text-white tracking-wide mb-0">🌍 Route Globe</p>
+              <button id="globe-toggle"
+                      class="text-xs font-semibold text-white/80 hover:text-white px-2 py-1 rounded cursor-pointer">
+                Hide ▴
+              </button>
+            </div>
+            <div id="globe-body">
+              <div id="globe-container" class="w-full" style="height: 420px;"></div>
+            </div>
+          </div>
+          <div id="results-container" class="relative bg-gray-100 rounded-lg shadow-md py-2 px-2 hidden">
             <div id="results-and-sort-container" class="flex justify-between items-center mb-4 hidden">
               <p id="total-results" class="text-lg font-semibold text-[#20006D] mb-0">Total results: 0</p>
               <button id="download-csv-button" class="flex justify-between p-1 items-center bg-[#20006D] gap-1 text-white rounded-lg hover:bg-[#1A005D] focus:ring-2 focus:ring-[#C90076] cursor-pointer hidden">

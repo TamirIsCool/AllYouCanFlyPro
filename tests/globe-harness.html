@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Globe view harness</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #e5e7eb; }
+    .hidden { display: none; }
+    #globe-panel { max-width: 760px; margin: 24px auto; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    #globe-panel header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; }
+    #globe-panel header p { color: #fff; font-size: 14px; font-weight: 600; margin: 0; }
+    #globe-toggle { background: none; border: none; color: rgba(255,255,255,.8); font-size: 12px; font-weight: 600; cursor: pointer; }
+    #globe-toggle:hover { color: #fff; }
+    .globe-bg {
+      background:
+        radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,.7) 50%, transparent 51%),
+        radial-gradient(1px 1px at 70% 15%, rgba(255,255,255,.5) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 85% 60%, rgba(255,255,255,.6) 50%, transparent 51%),
+        radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,.4) 50%, transparent 51%),
+        radial-gradient(1px 1px at 10% 65%, rgba(255,255,255,.5) 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 55% 45%, rgba(255,255,255,.45) 50%, transparent 51%),
+        radial-gradient(1px 1px at 92% 25%, rgba(255,255,255,.55) 50%, transparent 51%),
+        radial-gradient(ellipse at center, #0a1738 0%, #040d21 70%);
+    }
+    @keyframes globe-panel-in {
+      from { opacity: 0; transform: translateY(12px) scale(.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .globe-panel-enter { animation: globe-panel-in .6s ease-out; }
+  </style>
+  <script src="../src/libs/globe.gl.min.js"></script>
+</head>
+<body>
+  <div id="globe-panel" class="hidden globe-bg">
+    <header>
+      <p>🌍 Route Globe</p>
+      <button id="globe-toggle">Hide ▴</button>
+    </header>
+    <div id="globe-body">
+      <div id="globe-container" style="height: 420px;"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { renderGlobeResults, initGlobeToggle } from "../src/globeView.js";
+    import { routesData } from "../src/data/routes.js";
+
+    // Fake unified results: two direct flights + one 1-stop connection.
+    // Codes must exist in routesData; adjust here if the dataset drops one.
+    const fakeResults = [
+      { departureStation: "TLV", arrivalStation: "VIE" },
+      { departureStation: "TLV", arrivalStation: "FCO" },
+      {
+        segments: [
+          { departureStation: "TLV", arrivalStation: "BUD" },
+          { departureStation: "BUD", arrivalStation: "LTN" },
+        ],
+      },
+    ];
+
+    initGlobeToggle();
+    renderGlobeResults(fakeResults, routesData);
+  </script>
+</body>
+</html>
