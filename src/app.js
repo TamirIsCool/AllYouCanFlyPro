@@ -1,5 +1,6 @@
 import { routesData } from './data/routes.js';
 import Dexie from '../src/libs/dexie.mjs';
+import { renderGlobeResults, initGlobeToggle } from './globeView.js';
 import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames } from './data/airports.js';
 // ----------------------- Global Settings -----------------------
   // Throttle and caching parameters (loaded from localStorage if available)
@@ -145,6 +146,7 @@ import { loadAirportsData, MULTI_AIRPORT_CITIES, cityNameLookup, customCityNames
   async function initApp() {
     await importRoutes();    // Wait for routes data to be imported and stored in IndexedDB (fills window.ROUTES)
     await initAirports();    // Then load airports and initialize autocomplete (which uses window.ROUTES)
+    initGlobeToggle();
   }
   initApp();
   // ---------------- Helper: Airport Flag ----------------
@@ -3335,6 +3337,11 @@ async function refreshMultipassTab() {
             </svg> SEARCH`;
       searchActive = false;
       updateCSVButtonVisibility();
+      if (globalResults.length > 0) {
+        renderGlobeResults(globalResults, window.ROUTES || []).catch(e =>
+          debugLogger("Globe render failed:", e)
+        );
+      }
       debugLogger("Search process finished.");
     }
   }
