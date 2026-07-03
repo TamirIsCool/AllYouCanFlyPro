@@ -11,6 +11,7 @@ let airportIndex = null;
 let pendingResults = null; // results waiting for the user to expand a collapsed panel
 let worldFeatures = null;
 let resizeObserver = null;
+let initPromise = null; // single-flight guard for concurrent initGlobe() callers
 
 const panelEl = () => document.getElementById("globe-panel");
 const bodyEl = () => document.getElementById("globe-body");
@@ -39,8 +40,7 @@ function sizeToContainer() {
   }
 }
 
-export async function initGlobe(target) {
-  if (globe || !window.Globe || !window.WebGLRenderingContext) return;
+async function doInitGlobe(target) {
   container = target || containerEl();
   if (!container) return;
   const features = await loadWorldFeatures();
@@ -89,35 +89,69 @@ export async function initGlobe(target) {
   resizeObserver.observe(container);
 }
 
+// Exception-safe wrapper: any failure while loading GeoJSON or constructing
+// the WebGL globe (fetch/json errors, missing WebGL, vendored lib quirks)
+// is caught here, logged, and leaves `globe` null rather than propagating.
+// Concurrent callers are memoized onto a single in-flight promise so two
+// overlapping renderGlobeResults() calls never construct two renderers.
+export async function initGlobe(target) {
+  if (globe || !window.Globe || !window.WebGLRenderingContext) return;
+  try {
+    if (!initPromise) initPromise = doInitGlobe(target);
+    await initPromise;
+  } catch (error) {
+    console.warn("AYCF globe:", error);
+    if (globe && typeof globe._destructor === "function") {
+      try {
+        globe._destructor();
+      } catch {
+        // ignore cleanup errors from an already-broken globe instance
+      }
+    }
+    globe = null;
+  } finally {
+    initPromise = null;
+  }
+}
+
 async function renderData(results) {
-  await initGlobe(containerEl());
-  if (!globe) return;
-  const { points, arcs, rings } = buildGlobeData(results, airportIndex);
-  globe.pointsData(points).arcsData(arcs).ringsData(rings);
-  sizeToContainer();
-  if (rings.length > 0) {
-    globe.pointOfView({ lat: rings[0].lat, lng: rings[0].lng, altitude: 1.9 }, 1200);
+  try {
+    await initGlobe(containerEl());
+    if (!globe) return;
+    const { points, arcs, rings } = buildGlobeData(results, airportIndex);
+    globe.pointsData(points).arcsData(arcs).ringsData(rings);
+    sizeToContainer();
+    if (rings.length > 0) {
+      globe.pointOfView({ lat: rings[0].lat, lng: rings[0].lng, altitude: 1.9 }, 1200);
+    }
+  } catch (error) {
+    console.warn("AYCF globe:", error);
   }
 }
 
 export async function renderGlobeResults(results, routes) {
-  const panel = panelEl();
-  if (!panel || !window.Globe || !window.WebGLRenderingContext) return;
-  if (!airportIndex && routes) airportIndex = buildAirportIndex(routes);
-  if (!airportIndex) return;
+  try {
+    const panel = panelEl();
+    if (!panel || !window.Globe || !window.WebGLRenderingContext) return;
+    if (!airportIndex && routes) airportIndex = buildAirportIndex(routes);
+    if (!airportIndex) return;
 
-  panel.classList.remove("hidden");
-  panel.classList.remove("globe-panel-enter");
-  // Force a reflow so the entrance animation replays on every new search.
-  void panel.offsetWidth;
-  panel.classList.add("globe-panel-enter");
+    panel.classList.remove("hidden");
+    panel.classList.remove("globe-panel-enter");
+    // Force a reflow so the entrance animation replays on every new search.
+    void panel.offsetWidth;
+    panel.classList.add("globe-panel-enter");
 
-  if (isCollapsed()) {
-    pendingResults = results;
-    applyCollapsedState();
-    return;
+    if (isCollapsed()) {
+      pendingResults = results;
+      applyCollapsedState();
+      return;
+    }
+    await renderData(results);
+  } catch (error) {
+    // A broken globe must never break results rendering for the caller.
+    console.warn("AYCF globe:", error);
   }
-  await renderData(results);
 }
 
 function applyCollapsedState() {
@@ -131,31 +165,43 @@ function applyCollapsedState() {
 }
 
 export function initGlobeToggle() {
-  const btn = toggleEl();
-  if (!btn) return;
-  btn.addEventListener("click", async () => {
-    localStorage.setItem(COLLAPSE_KEY, isCollapsed() ? "0" : "1");
+  try {
+    const btn = toggleEl();
+    if (!btn) return;
+    btn.addEventListener("click", async () => {
+      try {
+        localStorage.setItem(COLLAPSE_KEY, isCollapsed() ? "0" : "1");
+        applyCollapsedState();
+        if (!isCollapsed() && pendingResults) {
+          const results = pendingResults;
+          pendingResults = null;
+          await renderData(results);
+        }
+      } catch (error) {
+        console.warn("AYCF globe:", error);
+      }
+    });
     applyCollapsedState();
-    if (!isCollapsed() && pendingResults) {
-      const results = pendingResults;
-      pendingResults = null;
-      await renderData(results);
-    }
-  });
-  applyCollapsedState();
+  } catch (error) {
+    console.warn("AYCF globe:", error);
+  }
 }
 
 export function destroyGlobe() {
-  if (resizeObserver) {
-    resizeObserver.disconnect();
-    resizeObserver = null;
+  try {
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    }
+    if (globe) {
+      if (typeof globe._destructor === "function") globe._destructor();
+      globe = null;
+    }
+    const c = containerEl();
+    if (c) c.innerHTML = "";
+    container = null;
+    pendingResults = null;
+  } catch (error) {
+    console.warn("AYCF globe:", error);
   }
-  if (globe) {
-    if (typeof globe._destructor === "function") globe._destructor();
-    globe = null;
-  }
-  const c = containerEl();
-  if (c) c.innerHTML = "";
-  container = null;
-  pendingResults = null;
 }
